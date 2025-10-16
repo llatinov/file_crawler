@@ -1,0 +1,8 @@
+[package]
+name = "file_crawler"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+dpc-pariter = "0.5.1"
+walkdir = "2.5.0"
