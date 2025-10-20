@@ -1,0 +1,9 @@
+{
+  "duplicates": {
+    "min_file_size": 0,
+    "dir_paths_to_ignore": []
+  },
+  "large_files": {
+    "min_file_size": 20000000
+  }
+}
