@@ -2,6 +2,7 @@ mod config;
 mod crawler;
 mod json;
 mod reporters;
+mod tree;
 use crawler::FileInfo;
 use std::time::Instant;
 use std::{env, process};
@@ -16,19 +17,24 @@ fn main() {
     }
 
     let dir = args[1].clone();
-    println!("Crawling {:?}", dir);
+    println!("crawling {:?}", dir);
 
     let file_infos: Vec<FileInfo> = match crawler::run(&dir) {
         Err(err) => {
-            eprintln!("Application error: {err}");
+            eprintln!("application error: {err}");
             process::exit(1);
         }
         Ok(infos) => infos,
     };
     let count = file_infos.len();
+    if count == 0 {
+        eprintln!("invalid directory: {}", dir);
+        process::exit(1);
+    }
 
     reporters::create_reports(&file_infos);
+    tree::create_tree(&file_infos);
 
     let elapsed = now.elapsed();
-    println!("Took {:?} to crawl {:?} with {:?}", elapsed, &dir, count)
+    println!("took {:?} to crawl {:?} with {:?}", elapsed, &dir, count)
 }

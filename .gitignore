@@ -1,3 +1,5 @@
 /target
 big_files.json
 duplicates.json
+file_system.json
+zero_sized.json

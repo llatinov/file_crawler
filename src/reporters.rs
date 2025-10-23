@@ -69,6 +69,16 @@ pub fn create_reports(file_infos: &Vec<FileInfo>) {
     let big_files = json::serialize(&big_files).unwrap();
     let mut file = File::create("big_files.json").expect("");
     file.write_all(big_files.as_bytes()).expect("");
+
+    let zero_sized: BTreeMap<u64, Vec<FileInfo>> = map
+        .iter()
+        .filter(|entry| entry.1.len() > 0 && entry.1[0].size == 0)
+        .map(|(_, value)| (value[0].size, value.clone()))
+        .collect();
+    println!("{} 0 sized files found", zero_sized.len(),);
+    let zero_sized = json::serialize(&zero_sized).unwrap();
+    let mut file = File::create("zero_sized.json").expect("");
+    file.write_all(zero_sized.as_bytes()).expect("");
 }
 
 fn count_digits(file_infos: &Vec<FileInfo>) -> usize {

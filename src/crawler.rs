@@ -11,7 +11,7 @@ pub struct FileInfo {
     pub dir: String,
 }
 
-pub fn run(dir: &String) -> Result<Vec<FileInfo>, io::Error> {
+pub fn run(dir: &str) -> Result<Vec<FileInfo>, io::Error> {
     let dir = PathBuf::from(dir);
     visit_dirs(&dir)
 }
@@ -20,7 +20,10 @@ fn visit_dirs(path: &Path) -> io::Result<Vec<FileInfo>> {
     let result: Vec<FileInfo> = WalkDir::new(path)
         .into_iter()
         .filter_map(Result::ok)
-        .filter(|entry| entry.metadata().unwrap().is_file())
+        .filter(|entry| match entry.metadata() {
+            Ok(file) => file.is_file(),
+            Err(_) => false,
+        })
         .map(|entry| {
             let size: u64 = match entry.metadata() {
                 Ok(file) => file.len(),
