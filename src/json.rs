@@ -7,8 +7,8 @@ use std::str;
 pub fn serialize_to_file<T: Serialize>(object: &T, file_path: &str) {
     let text = match serialize(object) {
         Ok(msg) => msg,
-        Err(_) => {
-            eprintln!("error serializing object, will save empty file");
+        Err(err) => {
+            eprintln!("error serializing object, will save empty file: {}", err);
             String::from("")
         }
     };

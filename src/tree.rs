@@ -1,44 +1,69 @@
 use crate::crawler::FileInfo;
 use crate::json;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
+use serde::ser::{Serialize, SerializeMap, SerializeStruct, Serializer};
 use std::cmp::Ordering;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::MAIN_SEPARATOR;
 use std::str;
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Deserialize, Debug, Clone)]
 pub struct Node {
     pub size: u64,
     pub name: String,
-    nodes: BTreeMap<CaseInsensitiveString, Vec<Node>>,
-    files: BTreeMap<CaseInsensitiveString, u64>,
+    nodes: SortableHashMap,
+    files: BTreeMap<String, u64>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, Eq, PartialEq)]
-struct CaseInsensitiveString(String);
+#[derive(Deserialize, Debug, Clone)]
+struct SortableHashMap(HashMap<String, Vec<Node>>);
 
-impl Ord for CaseInsensitiveString {
-    fn cmp(&self, other: &Self) -> Ordering {
-        // Custom ordering: case-insensitive comparison
-        self.0.to_lowercase().cmp(&other.0.to_lowercase())
+impl Serialize for SortableHashMap {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let mut keys = self
+            .0
+            .values()
+            .into_iter()
+            .flat_map(|entry| entry)
+            .collect::<Vec<_>>();
+
+        // sort nodes by size desc
+        keys.sort_by(|a, b| {
+            if a.size < b.size {
+                return Ordering::Greater;
+            } else if a.size > b.size {
+                return Ordering::Less;
+            }
+            return Ordering::Equal;
+        });
+
+        let mut map = serializer.serialize_map(Some(self.0.len()))?;
+        for key in keys {
+            map.serialize_entry(&key.name, &self.0.get(&key.name).unwrap())?;
+        }
+        map.end()
     }
 }
 
-impl PartialOrd for CaseInsensitiveString {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl From<String> for CaseInsensitiveString {
-    fn from(s: String) -> Self {
-        CaseInsensitiveString(s)
-    }
-}
-
-impl From<&str> for CaseInsensitiveString {
-    fn from(s: &str) -> Self {
-        CaseInsensitiveString(s.to_string())
+impl Serialize for Node {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        // 4 is the number of fields in the struct.
+        let mut state = serializer.serialize_struct("Node", 4)?;
+        state.serialize_field("size", &self.size_as_string())?;
+        state.serialize_field("name", &self.name)?;
+        if self.nodes.0.len() > 0 {
+            state.serialize_field("nodes", &self.nodes)?;
+        }
+        if self.files.len() > 0 {
+            state.serialize_field("files", &self.files)?;
+        }
+        state.end()
     }
 }
 
@@ -47,7 +72,7 @@ impl Node {
         Node {
             size: 0,
             name,
-            nodes: BTreeMap::new(),
+            nodes: SortableHashMap(HashMap::new()),
             files: BTreeMap::new(),
         }
     }
@@ -73,7 +98,8 @@ impl Node {
             // Use entry API to get or create the Vec for this key
             let nodes_vec = current
                 .nodes
-                .entry(CaseInsensitiveString(part.to_string()))
+                .0
+                .entry(part.to_string())
                 .or_insert_with(Vec::new);
 
             // If it's the last part, add the final node
@@ -82,10 +108,9 @@ impl Node {
                     nodes_vec.push(Node::new(part.to_string()));
                 }
                 nodes_vec[0].size += file_info.size;
-                nodes_vec[0].files.insert(
-                    CaseInsensitiveString(file_info.name.clone()),
-                    file_info.size,
-                );
+                nodes_vec[0]
+                    .files
+                    .insert(file_info.name.clone(), file_info.size);
                 break;
             }
 
@@ -97,6 +122,21 @@ impl Node {
             // Get mutable reference to the first node in the vec
             current = &mut nodes_vec[0];
         }
+    }
+
+    pub fn size_as_string(&self) -> String {
+        let units = ["B", "KB", "MB", "GB", "TB", "PB"];
+        if self.size < 1024u64 {
+            return format!("{}B", self.size);
+        }
+        let mut value = self.size as f64;
+        let mut idx = 0usize;
+        while value >= 1024.0 && idx < units.len() - 1 {
+            value /= 1024.0;
+            idx += 1;
+        }
+        // Use two decimal places for KB and above
+        format!("{:.2}{}", value, units[idx])
     }
 }
 
