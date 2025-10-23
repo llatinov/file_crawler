@@ -1,19 +1,18 @@
-use crate::config;
+use crate::config::Config;
 use crate::crawler::FileInfo;
 use crate::json;
 use std::cmp::max;
 use std::collections::BTreeMap;
-use std::fs::File;
-use std::io::Write;
+use std::path::MAIN_SEPARATOR;
 
 pub fn create_reports(file_infos: &Vec<FileInfo>) {
-    let mut map: BTreeMap<String, Vec<FileInfo>> = BTreeMap::new();
+    let mut file_infos_map: BTreeMap<String, Vec<FileInfo>> = BTreeMap::new();
     let width: usize = count_digits(&file_infos);
     for file_info in file_infos {
         let key = format!("{:0>width$}-{}", file_info.size, file_info.name,);
-        match map.get_mut(&key) {
+        match file_infos_map.get_mut(&key) {
             None => {
-                map.insert(key, vec![file_info.clone()]);
+                file_infos_map.insert(key, vec![file_info.clone()]);
             }
             Some(info) => {
                 info.push(file_info.clone());
@@ -21,9 +20,15 @@ pub fn create_reports(file_infos: &Vec<FileInfo>) {
         };
     }
 
-    let config = config::Config::read();
+    let config = Config::read();
 
-    let duplicates: BTreeMap<String, Vec<FileInfo>> = map
+    report_duplicate_files(&config, &file_infos_map);
+    report_big_files(&config, &file_infos_map);
+    report_zero_sized_files(&file_infos);
+}
+
+fn report_duplicate_files(config: &Config, file_infos_map: &BTreeMap<String, Vec<FileInfo>>) {
+    let duplicates: BTreeMap<String, Vec<FileInfo>> = file_infos_map
         .iter()
         .filter(|entry| {
             if entry.1.len() <= 1 {
@@ -47,16 +52,18 @@ pub fn create_reports(file_infos: &Vec<FileInfo>) {
         })
         .map(|(key, value)| (key.clone(), value.clone()))
         .collect();
+
     println!(
         "{} duplicated files bigger than {}bytes found",
         duplicates.len(),
         config.duplicates.min_file_size,
     );
-    let duplicates = json::serialize(&duplicates).unwrap();
-    let mut file = File::create("duplicates.json").expect("");
-    file.write_all(duplicates.as_bytes()).expect("");
 
-    let big_files: BTreeMap<u64, Vec<FileInfo>> = map
+    json::serialize_to_file(&duplicates, "duplicates.json");
+}
+
+fn report_big_files(config: &Config, file_infos_map: &BTreeMap<String, Vec<FileInfo>>) {
+    let big_files: BTreeMap<u64, Vec<FileInfo>> = file_infos_map
         .iter()
         .filter(|entry| entry.1.len() > 0 && entry.1[0].size > config.large_files.min_file_size)
         .map(|(_, value)| (value[0].size, value.clone()))
@@ -66,19 +73,17 @@ pub fn create_reports(file_infos: &Vec<FileInfo>) {
         big_files.len(),
         config.large_files.min_file_size,
     );
-    let big_files = json::serialize(&big_files).unwrap();
-    let mut file = File::create("big_files.json").expect("");
-    file.write_all(big_files.as_bytes()).expect("");
+    json::serialize_to_file(&big_files, "big_files.json");
+}
 
-    let zero_sized: BTreeMap<u64, Vec<FileInfo>> = map
+fn report_zero_sized_files(file_infos: &Vec<FileInfo>) {
+    let zero_sized: Vec<String> = file_infos
         .iter()
-        .filter(|entry| entry.1.len() > 0 && entry.1[0].size == 0)
-        .map(|(_, value)| (value[0].size, value.clone()))
+        .filter(|entry| entry.size == 0)
+        .map(|entry| format!("{}{}{}", entry.dir, MAIN_SEPARATOR, entry.name))
         .collect();
-    println!("{} 0 sized files found", zero_sized.len(),);
-    let zero_sized = json::serialize(&zero_sized).unwrap();
-    let mut file = File::create("zero_sized.json").expect("");
-    file.write_all(zero_sized.as_bytes()).expect("");
+    println!("{} 0 sized files found", zero_sized.len());
+    json::serialize_to_file(&zero_sized, "zero_sized.json");
 }
 
 fn count_digits(file_infos: &Vec<FileInfo>) -> usize {

@@ -48,7 +48,6 @@ fn create_default_config() -> Config {
             min_file_size: 20000000u64,
         },
     };
-    let content = json::serialize::<Config>(&config).unwrap();
-    fs::write(PATH, content).expect("error saving config file");
+    json::serialize_to_file(&config, PATH);
     config
 }

@@ -3,8 +3,6 @@ use crate::json;
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
-use std::fs::File;
-use std::io::Write;
 use std::path::MAIN_SEPARATOR;
 use std::str;
 
@@ -117,7 +115,5 @@ pub fn create_tree(file_infos: &Vec<FileInfo>) {
         tree.add_file_info(&file_info);
     }
 
-    let duplicates = json::serialize(&tree).unwrap();
-    let mut file = File::create("file_system.json").expect("");
-    file.write_all(duplicates.as_bytes()).expect("");
+    json::serialize_to_file(&tree, "file_system.json");
 }
