@@ -57,6 +57,7 @@ file_crawler.exe C:\Users\YourName\Documents
 ### Output
 
 The tool will display:
+
 - Number of duplicate files found
 - Number of large files found
 - Number of zero-sized files found
@@ -101,6 +102,7 @@ Create or edit `config.json` in the same directory as the executable:
 ```
 
 This configuration will:
+
 - Only detect duplicates for files larger than 1KB
 - Ignore duplicates in `node_modules`, `.git`, and `target` directories
 - Report files larger than 50MB as large files
@@ -117,15 +119,16 @@ This configuration will:
 
 The project is organized into the following modules:
 
-- **crawler** (src/crawler.rs:14): Core file system traversal logic
-- **reporters** (src/reporters.rs:8): Report generation for duplicates, large files, and zero-sized files
-- **tree** (src/tree.rs:161): File system tree structure generation
+- **crawler** (src/crawler.rs): Core file system traversal logic
+- **reporters** (src/reporters.rs): Report generation for duplicates, large files, and zero-sized files
+- **tree** (src/tree.rs): File system tree structure generation
 - **config** (src/config.rs): Configuration file handling
 - **json** (src/json.rs): JSON serialization utilities
 
 ## Performance
 
 The crawler is optimized for performance:
+
 - Single-pass directory traversal using WalkDir
 - Efficient duplicate detection using BTreeMap with size-prefixed keys
 - Execution time reported after completion
