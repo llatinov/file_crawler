@@ -2,10 +2,11 @@ mod config;
 mod crawler;
 mod json;
 mod reporters;
+mod structs;
 mod tree;
-use crawler::FileInfo;
 use std::time::Instant;
 use std::{env, process};
+use structs::FileInfo;
 
 fn main() {
     let now = Instant::now();

@@ -1,7 +1,7 @@
+use crate::FileInfo;
 use crate::config::Config;
-use crate::crawler::FileInfo;
 use crate::json;
-use std::cmp::max;
+use std::cmp::{Reverse, max};
 use std::collections::BTreeMap;
 use std::path::MAIN_SEPARATOR;
 
@@ -28,7 +28,7 @@ pub fn create_reports(file_infos: &Vec<FileInfo>) {
 }
 
 fn report_duplicate_files(config: &Config, file_infos_map: &BTreeMap<String, Vec<FileInfo>>) {
-    let duplicates: BTreeMap<String, Vec<FileInfo>> = file_infos_map
+    let duplicates: BTreeMap<Reverse<String>, Vec<FileInfo>> = file_infos_map
         .iter()
         .filter(|entry| {
             if entry.1.len() <= 1 {
@@ -50,7 +50,7 @@ fn report_duplicate_files(config: &Config, file_infos_map: &BTreeMap<String, Vec
             }
             true
         })
-        .map(|(key, value)| (key.clone(), value.clone()))
+        .map(|(key, value)| (Reverse(key.clone()), value.clone()))
         .collect();
 
     println!(
@@ -63,10 +63,10 @@ fn report_duplicate_files(config: &Config, file_infos_map: &BTreeMap<String, Vec
 }
 
 fn report_big_files(config: &Config, file_infos_map: &BTreeMap<String, Vec<FileInfo>>) {
-    let big_files: BTreeMap<u64, Vec<FileInfo>> = file_infos_map
+    let big_files: BTreeMap<Reverse<u64>, Vec<FileInfo>> = file_infos_map
         .iter()
         .filter(|entry| entry.1.len() > 0 && entry.1[0].size > config.large_files.min_file_size)
-        .map(|(_, value)| (value[0].size, value.clone()))
+        .map(|(_, value)| (Reverse(value[0].size), value.clone()))
         .collect();
     println!(
         "{} large files bigger than {}bytes found",

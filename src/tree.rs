@@ -1,9 +1,9 @@
-use crate::crawler::FileInfo;
+use crate::FileInfo;
 use crate::json;
 use serde::Deserialize;
 use serde::ser::{Serialize, SerializeMap, SerializeStruct, Serializer};
 use std::cmp::Ordering;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::path::MAIN_SEPARATOR;
 use std::str;
 
@@ -11,14 +11,17 @@ use std::str;
 pub struct Node {
     pub size: u64,
     pub name: String,
-    nodes: SortableHashMap,
-    files: BTreeMap<String, u64>,
+    nodes: NodesHashMap,
+    files: FilesHashMap,
 }
 
 #[derive(Deserialize, Debug, Clone)]
-struct SortableHashMap(HashMap<String, Vec<Node>>);
+struct NodesHashMap(HashMap<String, Vec<Node>>);
 
-impl Serialize for SortableHashMap {
+#[derive(Deserialize, Debug, Clone)]
+struct FilesHashMap(HashMap<String, Node>);
+
+impl Serialize for NodesHashMap {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
@@ -30,19 +33,33 @@ impl Serialize for SortableHashMap {
             .flat_map(|entry| entry)
             .collect::<Vec<_>>();
 
-        // sort nodes by size desc
-        keys.sort_by(|a, b| {
-            if a.size < b.size {
-                return Ordering::Greater;
-            } else if a.size > b.size {
-                return Ordering::Less;
-            }
-            return Ordering::Equal;
-        });
+        keys.sort_by(cmp_nodes_by_size_desc);
 
         let mut map = serializer.serialize_map(Some(self.0.len()))?;
         for key in keys {
             map.serialize_entry(&key.name, &self.0.get(&key.name).unwrap())?;
+        }
+        map.end()
+    }
+}
+
+impl Serialize for FilesHashMap {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let mut keys = self
+            .0
+            .values()
+            .into_iter()
+            .map(|entry| entry)
+            .collect::<Vec<_>>();
+
+        keys.sort_by(cmp_nodes_by_size_desc);
+
+        let mut map = serializer.serialize_map(Some(self.0.len()))?;
+        for key in keys {
+            map.serialize_entry(&key.name, &key.size_as_string())?;
         }
         map.end()
     }
@@ -60,7 +77,7 @@ impl Serialize for Node {
         if self.nodes.0.len() > 0 {
             state.serialize_field("nodes", &self.nodes)?;
         }
-        if self.files.len() > 0 {
+        if self.files.0.len() > 0 {
             state.serialize_field("files", &self.files)?;
         }
         state.end()
@@ -68,12 +85,12 @@ impl Serialize for Node {
 }
 
 impl Node {
-    pub fn new(name: String) -> Self {
+    pub fn new(name: String, size: u64) -> Self {
         Node {
-            size: 0,
+            size,
             name,
-            nodes: SortableHashMap(HashMap::new()),
-            files: BTreeMap::new(),
+            nodes: NodesHashMap(HashMap::new()),
+            files: FilesHashMap(HashMap::new()),
         }
     }
 
@@ -105,18 +122,19 @@ impl Node {
             // If it's the last part, add the final node
             if is_last {
                 if nodes_vec.len() == 0 {
-                    nodes_vec.push(Node::new(part.to_string()));
+                    nodes_vec.push(Node::new(part.to_string(), 0));
                 }
                 nodes_vec[0].size += file_info.size;
-                nodes_vec[0]
-                    .files
-                    .insert(file_info.name.clone(), file_info.size);
+                nodes_vec[0].files.0.insert(
+                    file_info.name.clone(),
+                    Node::new(file_info.name.clone(), file_info.size),
+                );
                 break;
             }
 
             // For intermediate directories, ensure there's a node to traverse
             if nodes_vec.is_empty() {
-                nodes_vec.push(Node::new(part.to_string()));
+                nodes_vec.push(Node::new(part.to_string(), 0));
             }
 
             // Get mutable reference to the first node in the vec
@@ -149,11 +167,20 @@ pub fn create_tree(file_infos: &Vec<FileInfo>) {
         .unwrap()
         .to_string();
 
-    let mut tree = Node::new(drive);
+    let mut tree = Node::new(drive, 0);
 
     for file_info in file_infos {
         tree.add_file_info(&file_info);
     }
 
     json::serialize_to_file(&tree, "file_system.json");
+}
+
+fn cmp_nodes_by_size_desc<'a, 'b>(a: &'a &Node, b: &'b &Node) -> Ordering {
+    if a.size < b.size {
+        return Ordering::Greater;
+    } else if a.size > b.size {
+        return Ordering::Less;
+    }
+    return Ordering::Equal;
 }

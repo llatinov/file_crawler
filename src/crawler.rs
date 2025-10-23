@@ -1,15 +1,8 @@
-use serde::{Deserialize, Serialize};
+use crate::FileInfo;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::str;
 use walkdir::WalkDir;
-
-#[derive(Serialize, Deserialize, Debug, Clone)]
-pub struct FileInfo {
-    pub size: u64,
-    pub name: String,
-    pub dir: String,
-}
 
 pub fn run(dir: &str) -> Result<Vec<FileInfo>, io::Error> {
     let dir = PathBuf::from(dir);
