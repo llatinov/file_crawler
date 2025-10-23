@@ -4,6 +4,7 @@ mod json;
 mod reporters;
 mod structs;
 mod tree;
+use crate::config::Config;
 use std::time::Instant;
 use std::{env, process};
 use structs::FileInfo;
@@ -33,8 +34,9 @@ fn main() {
         process::exit(1);
     }
 
-    reporters::create_reports(&file_infos);
-    tree::create_tree(&file_infos);
+    let config: Config = Config::read();
+    reporters::create_reports(&config, &file_infos);
+    tree::create_tree(&config, &file_infos);
 
     let elapsed = now.elapsed();
     println!("took {:?} to crawl {:?} with {:?}", elapsed, &dir, count)

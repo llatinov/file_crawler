@@ -5,5 +5,8 @@
   },
   "large_files": {
     "min_file_size": 20000000
+  },
+  "file_system": {
+    "min_file_size": 20000000
   }
 }

@@ -18,7 +18,7 @@ The tool generates the following JSON reports:
 1. **duplicates.json**: Lists duplicate files (same name and size) found in different locations
 2. **big_files.json**: Contains files larger than the configured threshold
 3. **zero_sized.json**: Lists all files with 0 bytes
-4. **file_system.json**: Hierarchical tree structure of the scanned directory with size information
+4. **file_system.json**: Hierarchical tree structure of the scanned directory with size information, sorted by size in descending order
 
 ## Installation
 
@@ -77,6 +77,9 @@ Create or edit `config.json` in the same directory as the executable:
   },
   "large_files": {
     "min_file_size": 20000000
+  },
+  "file_system": {
+    "min_file_size": 20000000
   }
 }
 ```
@@ -86,6 +89,7 @@ Create or edit `config.json` in the same directory as the executable:
 - **duplicates.min_file_size**: Minimum file size (in bytes) to consider for duplicate detection (default: 0)
 - **duplicates.dir_paths_to_ignore**: Array of directory path patterns to exclude from duplicate detection
 - **large_files.min_file_size**: Minimum file size (in bytes) to be considered a "large file" (default: 20MB)
+- **file_system.min_file_size**: Minimum file size (in bytes) to include in the file system tree output (default: 20MB). Note: Files below this threshold are still counted in folder sizes but not individually listed in the tree
 
 ### Example Configuration
 
@@ -97,6 +101,9 @@ Create or edit `config.json` in the same directory as the executable:
   },
   "large_files": {
     "min_file_size": 50000000
+  },
+  "file_system": {
+    "min_file_size": 10000000
   }
 }
 ```
@@ -106,6 +113,7 @@ This configuration will:
 - Only detect duplicates for files larger than 1KB
 - Ignore duplicates in `node_modules`, `.git`, and `target` directories
 - Report files larger than 50MB as large files
+- Only include files larger than 10MB in the file system tree (smaller files still count toward folder totals)
 
 ## Technical Details
 

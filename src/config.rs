@@ -16,9 +16,16 @@ pub struct LargeFiles {
 }
 
 #[derive(Serialize, Deserialize, Debug)]
+
+pub struct FileSystem {
+    pub min_file_size: u64,
+}
+
+#[derive(Serialize, Deserialize, Debug)]
 pub struct Config {
     pub duplicates: Duplicates,
     pub large_files: LargeFiles,
+    pub file_system: FileSystem,
 }
 
 const PATH: &str = "config.json";
@@ -45,6 +52,9 @@ fn create_default_config() -> Config {
             dir_paths_to_ignore: Vec::new(),
         },
         large_files: LargeFiles {
+            min_file_size: 20000000u64,
+        },
+        file_system: FileSystem {
             min_file_size: 20000000u64,
         },
     };

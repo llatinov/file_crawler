@@ -5,7 +5,7 @@ use std::cmp::{Reverse, max};
 use std::collections::BTreeMap;
 use std::path::MAIN_SEPARATOR;
 
-pub fn create_reports(file_infos: &Vec<FileInfo>) {
+pub fn create_reports(config: &Config, file_infos: &Vec<FileInfo>) {
     let mut file_infos_map: BTreeMap<String, Vec<FileInfo>> = BTreeMap::new();
     let width: usize = count_digits(&file_infos);
     for file_info in file_infos {
@@ -19,8 +19,6 @@ pub fn create_reports(file_infos: &Vec<FileInfo>) {
             }
         };
     }
-
-    let config = Config::read();
 
     report_duplicate_files(&config, &file_infos_map);
     report_big_files(&config, &file_infos_map);
