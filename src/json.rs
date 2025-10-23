@@ -29,3 +29,18 @@ pub fn deserialize<'a, T: Deserialize<'a>>(data: &'a [u8]) -> Result<T, serde_js
     let msg = str::from_utf8(data).unwrap();
     serde_json::from_str(msg)
 }
+
+pub fn size_as_string(size: u64) -> String {
+    let units: [&'static str; 6] = ["B", "KB", "MB", "GB", "TB", "PB"];
+    if size < 1024u64 {
+        return format!("{}B", size);
+    }
+    let mut value = size as f64;
+    let mut idx = 0usize;
+    while value >= 1024.0 && idx < units.len() - 1 {
+        value /= 1024.0;
+        idx += 1;
+    }
+    // Use two decimal places for KB and above
+    format!("{:.2}{}", value, units[idx])
+}

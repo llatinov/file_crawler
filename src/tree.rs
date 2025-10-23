@@ -21,69 +21,6 @@ struct NodesHashMap(HashMap<String, Vec<Node>>);
 #[derive(Deserialize, Debug, Clone)]
 struct FilesHashMap(HashMap<String, Node>);
 
-impl Serialize for NodesHashMap {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        let mut keys = self
-            .0
-            .values()
-            .into_iter()
-            .flat_map(|entry| entry)
-            .collect::<Vec<_>>();
-
-        keys.sort_by(cmp_nodes_by_size_desc);
-
-        let mut map = serializer.serialize_map(Some(self.0.len()))?;
-        for key in keys {
-            map.serialize_entry(&key.name, &self.0.get(&key.name).unwrap())?;
-        }
-        map.end()
-    }
-}
-
-impl Serialize for FilesHashMap {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        let mut keys = self
-            .0
-            .values()
-            .into_iter()
-            .map(|entry| entry)
-            .collect::<Vec<_>>();
-
-        keys.sort_by(cmp_nodes_by_size_desc);
-
-        let mut map = serializer.serialize_map(Some(self.0.len()))?;
-        for key in keys {
-            map.serialize_entry(&key.name, &key.size_as_string())?;
-        }
-        map.end()
-    }
-}
-
-impl Serialize for Node {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        // 4 is the number of fields in the struct.
-        let mut state = serializer.serialize_struct("Node", 4)?;
-        state.serialize_field("size", &self.size_as_string())?;
-        state.serialize_field("name", &self.name)?;
-        if self.nodes.0.len() > 0 {
-            state.serialize_field("nodes", &self.nodes)?;
-        }
-        if self.files.0.len() > 0 {
-            state.serialize_field("files", &self.files)?;
-        }
-        state.end()
-    }
-}
-
 impl Node {
     pub fn new(name: String, size: u64) -> Self {
         Node {
@@ -141,20 +78,68 @@ impl Node {
             current = &mut nodes_vec[0];
         }
     }
+}
 
-    pub fn size_as_string(&self) -> String {
-        let units = ["B", "KB", "MB", "GB", "TB", "PB"];
-        if self.size < 1024u64 {
-            return format!("{}B", self.size);
+impl Serialize for NodesHashMap {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let mut keys = self
+            .0
+            .values()
+            .into_iter()
+            .flat_map(|entry| entry)
+            .collect::<Vec<_>>();
+
+        keys.sort_by(cmp_nodes_by_size_desc);
+
+        let mut map = serializer.serialize_map(Some(self.0.len()))?;
+        for key in keys {
+            map.serialize_entry(&key.name, &self.0.get(&key.name).unwrap())?;
         }
-        let mut value = self.size as f64;
-        let mut idx = 0usize;
-        while value >= 1024.0 && idx < units.len() - 1 {
-            value /= 1024.0;
-            idx += 1;
+        map.end()
+    }
+}
+
+impl Serialize for FilesHashMap {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let mut keys = self
+            .0
+            .values()
+            .into_iter()
+            .map(|entry| entry)
+            .collect::<Vec<_>>();
+
+        keys.sort_by(cmp_nodes_by_size_desc);
+
+        let mut map = serializer.serialize_map(Some(self.0.len()))?;
+        for key in keys {
+            map.serialize_entry(&key.name, &json::size_as_string(key.size))?;
         }
-        // Use two decimal places for KB and above
-        format!("{:.2}{}", value, units[idx])
+        map.end()
+    }
+}
+
+impl Serialize for Node {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        // 4 is the number of fields in the struct.
+        let mut state = serializer.serialize_struct("Node", 4)?;
+        state.serialize_field("size", &json::size_as_string(self.size))?;
+        state.serialize_field("name", &self.name)?;
+        if self.nodes.0.len() > 0 {
+            state.serialize_field("nodes", &self.nodes)?;
+        }
+        if self.files.0.len() > 0 {
+            state.serialize_field("files", &self.files)?;
+        }
+        state.end()
     }
 }
 
